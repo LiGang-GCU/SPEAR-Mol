@@ -24,7 +24,7 @@ School of Computer Engineering, Guangzhou City University of Technology, Guangzh
 \section{Feature definitions}
 Table~\ref{tab:spectral} defines the five spectral bond descriptors; Table~\ref{tab:structural} defines the eight structural comparison descriptors. All descriptors are computed from the molecular graph alone (atoms as nodes, bonds as edges, implicit hydrogens omitted).
 \begin{table}[H]\centering\small
-\caption{Spectral descriptors (graph spectrum of the normalized Laplacian $\mathbf{L}=\mathbf{I}-\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$; $\lambda_2$: second-smallest eigenvalue; $\mathbf{f}_2$: Fiedler vector, sign-canonicalized; $b=(u,v)$: bond).}
+\caption{Spectral descriptors (graph spectrum of the normalized Laplacian $\mathbf{L}=\mathbf{I}-\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$; $\lambda_2$: second-smallest eigenvalue; $\mathbf{f}_2$: Fiedler vector, sign-canonicalized as the sign that makes its largest-magnitude component positive (ties broken by the lowest atom index); $b=(u,v)$: bond).}
 \label{tab:spectral}
 \begin{tabular}{lll}\toprule
 Symbol & Definition & Level\\ \midrule
@@ -44,35 +44,36 @@ rot & rotatable-bond indicator (RDKit) & bond\\
 arom & aromatic-bond indicator & bond\\
 conj & conjugation indicator & bond\\
 frag\_ratio & smaller/larger heavy-atom count of the two fragments after cutting $b$ & bond\\
-log\_core & $\log_{10}$(heavy atoms of the retained core) & bond\\
+log\_core & $\log_{10}$(heavy atoms of the retained core) & bond$^\dagger$\\
 n\_atoms & heavy-atom count of the molecule & graph\\
 n\_rings & ring count of the molecule & graph\\
 \bottomrule\end{tabular}\end{table}
+\noindent\footnotesize $^\dagger$Semantically per-bond; in the GNN+struct control it enters as a graph-level broadcast input together with n\_atoms and n\_rings, while the other five structural descriptors enter as edge inputs (main text, Section 5.2).\normalsize
 \section{Model and training hyperparameters}
 \begin{table}[H]\centering\small
 \caption{Hyperparameters of all models. CV: five-fold, grouped by attachment-marked core scaffold (no MMP straddles train/test). GNN backbones: five-layer GINE, hidden width 300, virtual node, OGB atom/bond encoders, implemented in PyTorch Geometric.}
 \label{tab:hyper}
 \begin{tabular}{lp{4.4in}}\toprule
 Model & Settings\\ \midrule
-GBM (both scorers' stage 1) & scikit-learn HistGradientBoostingClassifier: max\_iter=300, max\_depth=6, learning\_rate=0.08, log-loss, random\_state = fold index\\
+GBM scorer & scikit-learn HistGradientBoostingClassifier: max\_iter=300, max\_depth=6, learning\_rate=0.08, log-loss, random\_state = fold index\\
 GNN / GNN+S / controls & Adam lr $10^{-3}$, batch 64 graphs, $\le$60 epochs, early stop patience 10 on bond AUC of a random 10\% molecule-level split of the training fold; 3 seeds\\
 Occlusion activity GNN & same encoder; graph-level MSE on pIC$_{50}$; seed 0; bond score $=|\hat y(G)-\hat y(G-b)|$\\
 DeepDelta-adapted & siamese GINE $\to$ MLP$([h_A,h_B,|h_A-h_B|])$, MSE on $\Delta$pIC$_{50}$, both pair orders, 30 epochs, $\le$40k pairs/epoch, seed 0\\
 MMP frequency prior & family = (aromaticity class)$\times$(variable-fragment heavy-atom bin)$\times$(attachment degree class); molecule-mean and global-mean fallbacks; training folds only\\
 \bottomrule\end{tabular}\end{table}
 \section{GBM fold-level metrics (combined feature group)}
-Pooled out-of-fold (OOF) AUC pools all test-fold scores; the fold mean$\pm$sd summarizes the five per-fold AUCs. Top-1 is the OOF hit rate over rankable molecules with a scaffold-clustered bootstrap 95\% interval; Random is the expected top-1 of random ranking.
+Pooled out-of-fold (OOF) AUC pools all test-fold scores; the per-fold AUCs of the five core-grouped folds are listed individually; their mean$\pm$sd gives the fold-level summary quoted in the main text. Top-1 is the OOF hit rate over rankable molecules with a scaffold-clustered bootstrap 95\% interval; Random is the expected top-1 of random ranking.
 \begin{table}[H]\centering\small
 \caption{GBM (combined) fold-level summary per target.}
 \label{tab:folds}
 \begin{tabular}{lcccccc}\toprule
-Target & AUC (pooled) & AUC folds (mean$\pm$sd) & top-1 & top-1 95\% CI & Random & $n_{\mathrm{rank}}$\\ \midrule
-EGFR & 0.7152 & 0.7158$\pm$0.0113 & 0.6713 & [0.650, 0.694] & 0.518 & 1649\\
-VEGFR2 & 0.7506 & 0.7505$\pm$0.0176 & 0.7364 & [0.706, 0.768] & 0.522 & 755\\
-p38$\alpha$ & 0.6637 & 0.6652$\pm$0.0213 & 0.5602 & [0.510, 0.611] & 0.494 & 357\\
-CDK2 & 0.7116 & 0.7093$\pm$0.0246 & 0.5125 & [0.400, 0.613] & 0.525 & 80\\
-FXa & 0.7338 & 0.7331$\pm$0.0382 & 0.6928 & [0.621, 0.765] & 0.535 & 153\\
-Thrombin & 0.6970 & 0.7033$\pm$0.0434 & 0.7080 & [0.620, 0.788] & 0.492 & 113\\
+Target & AUC (pooled) & per-fold AUCs (folds 1--5) & top-1 & top-1 95\% CI & Random & $n_{\mathrm{rank}}$\\ \midrule
+EGFR & 0.7152 & 0.733/0.724/0.706/0.703/0.713 & 0.6713 & [0.650, 0.694] & 0.518 & 1649\\
+VEGFR2 & 0.7506 & 0.781/0.748/0.739/0.729/0.756 & 0.7364 & [0.706, 0.768] & 0.522 & 755\\
+p38$\alpha$ & 0.6637 & 0.680/0.642/0.637/0.686/0.680 & 0.5602 & [0.510, 0.611] & 0.494 & 357\\
+CDK2 & 0.7116 & 0.694/0.674/0.736/0.737/0.706 & 0.5125 & [0.400, 0.613] & 0.525 & 80\\
+FXa & 0.7338 & 0.672/0.767/0.709/0.774/0.744 & 0.6928 & [0.621, 0.765] & 0.535 & 153\\
+Thrombin & 0.6970 & 0.755/0.650/0.744/0.656/0.711 & 0.7080 & [0.620, 0.788] & 0.492 & 113\\
 \bottomrule\end{tabular}\end{table}
 \section{Per-seed GNN results}
 \begin{table}[H]\centering\small
@@ -157,7 +158,7 @@ FXa & 0.583 & 0.712 & -- & --\\
 Thrombin & 0.534 & 0.584 & 0.511 & 0.460\\
 \bottomrule\end{tabular}\end{table}
 \section{Permutation importance (EGFR, GBM combined)}
-AUC decrease when each feature column of the OOF score matrix is permuted (20 repeats). Base OOF AUC = 0.717.
+AUC decrease when each feature column of the OOF score matrix is permuted (20 repeats). Base OOF AUC = 0.717. (The permutation pipeline stores features in float32, whereas the stage-1 pipeline of Table~\ref{tab:folds} uses float64; the resulting 0.002 difference in base AUC does not affect the importance ranking.)
 \begin{table}[H]\centering\small
 \caption{Permutation importance, sorted by mean AUC decrease.}
 \label{tab:perm}

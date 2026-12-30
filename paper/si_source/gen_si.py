@@ -25,6 +25,7 @@ GNN_TARGETS = [("EGFR", "results2"), ("VEGFR2", "results2_CHEMBL279"), ("Thrombi
 
 # ---------- load ----------
 var = J("stage1_variance.json")            # per-target GBM summary
+perfold = J("perfold_auc.json")            # per-fold AUCs (combined group)
 perm = J("audit_evidence", "perm_importance_EGFR.json")
 ctl = J("results2ctl_summary.json")        # list of 18 control runs
 dd = {t: J(f"baseline_deepdelta_CHEMBL{c}.json") for t, c in
@@ -77,7 +78,7 @@ A(r"Table~\ref{tab:spectral} defines the five spectral bond descriptors; "
 A(r"\begin{table}[H]\centering\small")
 A(r"\caption{Spectral descriptors (graph spectrum of the normalized Laplacian "
   r"$\mathbf{L}=\mathbf{I}-\mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$; "
-  r"$\lambda_2$: second-smallest eigenvalue; $\mathbf{f}_2$: Fiedler vector, sign-canonicalized; "
+  r"$\lambda_2$: second-smallest eigenvalue; $\mathbf{f}_2$: Fiedler vector, sign-canonicalized as the sign that makes its largest-magnitude component positive (ties broken by the lowest atom index); "
   r"$b=(u,v)$: bond).}")
 A(r"\label{tab:spectral}")
 A(r"\begin{tabular}{lll}\toprule")
@@ -98,10 +99,11 @@ A(r"rot & rotatable-bond indicator (RDKit) & bond\\")
 A(r"arom & aromatic-bond indicator & bond\\")
 A(r"conj & conjugation indicator & bond\\")
 A(r"frag\_ratio & smaller/larger heavy-atom count of the two fragments after cutting $b$ & bond\\")
-A(r"log\_core & $\log_{10}$(heavy atoms of the retained core) & bond\\")
+A(r"log\_core & $\log_{10}$(heavy atoms of the retained core) & bond$^\dagger$\\")
 A(r"n\_atoms & heavy-atom count of the molecule & graph\\")
 A(r"n\_rings & ring count of the molecule & graph\\")
 A(r"\bottomrule\end{tabular}\end{table}")
+A(r"\noindent\footnotesize $^\dagger$Semantically per-bond; in the GNN+struct control it enters as a graph-level broadcast input together with n\_atoms and n\_rings, while the other five structural descriptors enter as edge inputs (main text, Section 5.2).\normalsize")
 
 # ---------------- S2 hyperparameters ----------------
 A(r"\section{Model and training hyperparameters}")
@@ -112,7 +114,7 @@ A(r"\caption{Hyperparameters of all models. CV: five-fold, grouped by attachment
 A(r"\label{tab:hyper}")
 A(r"\begin{tabular}{lp{4.4in}}\toprule")
 A(r"Model & Settings\\ \midrule")
-A(r"GBM (both scorers' stage 1) & scikit-learn HistGradientBoostingClassifier: max\_iter=300, max\_depth=6, learning\_rate=0.08, log-loss, random\_state = fold index\\")
+A(r"GBM scorer & scikit-learn HistGradientBoostingClassifier: max\_iter=300, max\_depth=6, learning\_rate=0.08, log-loss, random\_state = fold index\\")
 A(r"GNN / GNN+S / controls & Adam lr $10^{-3}$, batch 64 graphs, $\le$60 epochs, early stop patience 10 on bond AUC of a random 10\% molecule-level split of the training fold; 3 seeds\\")
 A(r"Occlusion activity GNN & same encoder; graph-level MSE on pIC$_{50}$; seed 0; bond score $=|\hat y(G)-\hat y(G-b)|$\\")
 A(r"DeepDelta-adapted & siamese GINE $\to$ MLP$([h_A,h_B,|h_A-h_B|])$, MSE on $\Delta$pIC$_{50}$, both pair orders, 30 epochs, $\le$40k pairs/epoch, seed 0\\")
@@ -121,17 +123,19 @@ A(r"\bottomrule\end{tabular}\end{table}")
 
 # ---------------- S3 per-fold GBM ----------------
 A(r"\section{GBM fold-level metrics (combined feature group)}")
-A(r"Pooled out-of-fold (OOF) AUC pools all test-fold scores; the fold mean$\pm$sd summarizes "
-  r"the five per-fold AUCs. Top-1 is the OOF hit rate over rankable molecules with a "
+A(r"Pooled out-of-fold (OOF) AUC pools all test-fold scores; the per-fold AUCs of the five "
+  r"core-grouped folds are listed individually; their mean$\pm$sd gives the fold-level summary "
+  r"quoted in the main text. Top-1 is the OOF hit rate over rankable molecules with a "
   r"scaffold-clustered bootstrap 95\% interval; Random is the expected top-1 of random ranking.")
 A(r"\begin{table}[H]\centering\small")
 A(r"\caption{GBM (combined) fold-level summary per target.}")
 A(r"\label{tab:folds}")
 A(r"\begin{tabular}{lcccccc}\toprule")
-A(r"Target & AUC (pooled) & AUC folds (mean$\pm$sd) & top-1 & top-1 95\% CI & Random & $n_{\mathrm{rank}}$\\ \midrule")
+A(r"Target & AUC (pooled) & per-fold AUCs (folds 1--5) & top-1 & top-1 95\% CI & Random & $n_{\mathrm{rank}}$\\ \midrule")
 for t, c in TARGETS:
     d = var[{"p38$\\alpha$": "p38a"}.get(t, t)]
-    A(f"{t} & {f4(d['auc_pooled'])} & {d['auc_folds_mean']:.4f}$\\pm${d['auc_folds_sd']:.4f} "
+    pf = "/".join(f"{a:.3f}" for a in perfold[{"p38$\\alpha$": "p38a"}.get(t, t)])
+    A(f"{t} & {f4(d['auc_pooled'])} & {pf} "
       f"& {f4(d['top1'])} & [{d['top1_ci'][0]:.3f}, {d['top1_ci'][1]:.3f}] & {f3(d['random_base'])} & {d['n_rankable']}\\\\")
 A(r"\bottomrule\end{tabular}\end{table}")
 
@@ -220,7 +224,10 @@ A(r"\bottomrule\end{tabular}\end{table}")
 # ---------------- S8 permutation importance ----------------
 A(r"\section{Permutation importance (EGFR, GBM combined)}")
 A(r"AUC decrease when each feature column of the OOF score matrix is permuted (20 repeats). "
-  r"Base OOF AUC = " + f3(perm["base_auc"]) + ".")
+  r"Base OOF AUC = " + f3(perm["base_auc"]) + ". "
+  r"(The permutation pipeline stores features in float32, whereas the stage-1 pipeline of "
+  r"Table~\ref{tab:folds} uses float64; the resulting 0.002 difference in base AUC "
+  r"does not affect the importance ranking.)")
 A(r"\begin{table}[H]\centering\small")
 A(r"\caption{Permutation importance, sorted by mean AUC decrease.}")
 A(r"\label{tab:perm}")
