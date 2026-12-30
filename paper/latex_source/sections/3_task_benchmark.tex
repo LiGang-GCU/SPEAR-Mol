@@ -15,19 +15,20 @@ The \emph{bond-level activity-cliff site ranking} task is: given a single molecu
 We build the benchmark from ChEMBL\cite{Gaulton_2016} binding assays for six well-studied targets spanning kinases (EGFR, VEGFR2, p38$\alpha$, CDK2) and serine proteases (factor Xa, thrombin). For each target we collect molecules with pIC$_{50}$ measurements, parse and fragment them with RDKit,\cite{Landrum_RDKit} enumerate MMPs with the Hussain--Rea algorithm,\cite{Hussain_2010} and propagate each pair's $|\Delta\mathrm{pIC}_{50}|$ to the bond(s) of the shared core at which the pair varies, giving per-bond impact labels via Eq.~\eqref{eq:impact}. Bonds with $\impact(\bv)\ge 1.0$ (a ten-fold activity change, the conventional cliff threshold\cite{Stumpfe_2012}) are labelled \emph{high}; bonds with $\impact(\bv)\le 0.5$ are labelled \emph{low}; bonds in the ambiguous band $0.5<\impact(\bv)<1.0$ are excluded from supervised evaluation. To prevent leakage, folds of the five-fold cross-validation are groups of attachment-marked core scaffolds, so no matched molecular pair---and therefore no label source---straddles the train/test boundary. Table~\ref{tab:dataset} summarizes the benchmark. Across the six targets the benchmark covers 30{,}160 molecules and 61{,}839 labelled bonds; the high-impact fraction ranges from 47\% (CDK2) to 67\% (FXa), so neither class is trivially small.
 
 \begin{table}[t]
-\caption{Benchmark statistics. Labelled bonds are bonds with high- or low-impact labels after removing the ambiguous band; rankable molecules are test-relevant molecules with at least one labelled high and one labelled low bond, on which the top-1 hit rate is defined. Random top-1 is the expected top-1 hit rate of random ranking among a molecule's labelled bonds, averaged over rankable molecules.}
+\caption{Benchmark statistics. Labelled bonds are bonds with high- or low-impact labels after removing the ambiguous band; rankable molecules (Rank.) are test-relevant molecules with at least one labelled high and one labelled low bond, on which the top-1 hit rate is defined. Random top-1 (Rand.) is the expected top-1 hit rate of random ranking among a molecule's labelled bonds, averaged over rankable molecules. Mols.: molecules.}
 \label{tab:dataset}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{llrrrrr}
 \toprule
-Target & ChEMBL ID & Molecules & Cores & Labelled bonds (high/low) & Rankable mol. & Random top-1\\
+Target & ChEMBL & Mols. & Cores & Bonds (high/low) & Rank. & Rand.\\
 \midrule
-EGFR      & CHEMBL203 & 14{,}814 & 10{,}917 & 31{,}324 (17{,}892/13{,}432) & 1{,}649 & 0.518\\
-VEGFR2    & CHEMBL279 & 7{,}417  & 5{,}272  & 16{,}082 (9{,}268/6{,}814)   & 755 & 0.522\\
-p38$\alpha$ & CHEMBL260 & 3{,}632  & 2{,}598  & 6{,}802 (3{,}844/2{,}958)    & 357 & 0.494\\
-CDK2      & CHEMBL301 & 1{,}349  & 929    & 2{,}140 (1{,}008/1{,}132)    & 80 & 0.525\\
-FXa       & CHEMBL244 & 1{,}631  & 1{,}107  & 2{,}994 (2{,}001/993)      & 153 & 0.535\\
-Thrombin  & CHEMBL204 & 1{,}317  & 1{,}056  & 2{,}497 (1{,}571/926)      & 113 & 0.492\\
+EGFR      & 203 & 14{,}814 & 10{,}917 & 31{,}324 (17{,}892/13{,}432) & 1{,}649 & 0.518\\
+VEGFR2    & 279 & 7{,}417  & 5{,}272  & 16{,}082 (9{,}268/6{,}814)   & 755 & 0.522\\
+p38$\alpha$ & 260 & 3{,}632  & 2{,}598  & 6{,}802 (3{,}844/2{,}958)    & 357 & 0.494\\
+CDK2      & 301 & 1{,}349  & 929    & 2{,}140 (1{,}008/1{,}132)    & 80 & 0.525\\
+FXa       & 244 & 1{,}631  & 1{,}107  & 2{,}994 (2{,}001/993)      & 153 & 0.535\\
+Thrombin  & 204 & 1{,}317  & 1{,}056  & 2{,}497 (1{,}571/926)      & 113 & 0.492\\
 \bottomrule
 \end{tabular}
 \end{table}
