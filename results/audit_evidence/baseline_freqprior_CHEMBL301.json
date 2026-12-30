@@ -1,0 +1,8 @@
+{
+ "method": "mmp_frequency_prior",
+ "data": "mmp_CHEMBL301.jsonl",
+ "oof_auc": 0.5526372062370295,
+ "top1": 0.6125,
+ "n_mol": 80,
+ "n_bonds": 2140
+}

@@ -1,0 +1,145 @@
+\section{Results}
+\label{sec:results}
+
+We evaluate four questions in the order the argument needs them: do bond spectral descriptors carry signal beyond structural descriptors (Section~\ref{sec:feat}); does the signal survive fusion into a learned GNN (Section~\ref{sec:gnn}); does SPEAR-Mol beat the two practical incumbents---MMP frequency statistics and activity-model attribution (Section~\ref{sec:baselines}); and where is the operating boundary against pair-differential models (Section~\ref{sec:boundary}). A closing control (Section~\ref{sec:scope}) checks that the effect is specific to the site-ranking task.
+
+\subsection{Spectral descriptors add signal beyond structural features}
+\label{sec:feat}
+
+Table~\ref{tab:groups} reports SPEAR-Mol (GBM) trained on structural descriptors only, spectral descriptors only, and the combined set. Adding spectral descriptors improves bond-level AUC over the structural group on \emph{all six targets}, by +2.9 to +7.5 percentage points (computed from unrounded values), and the spectral group alone already matches or exceeds the structural group in AUC on three of six targets despite having five features against eight. Fold-to-fold standard deviations of the combined-group AUC range from $\pm$0.011 (EGFR) to $\pm$0.043 (thrombin), and per-fold mean AUCs (0.716/0.751/0.665/0.709/0.733/0.703) agree with the pooled values within 0.007 on every target, so the pooled readout is not a fold-weighting artefact; relative to fold-level spread, the AUC gains are clear on five of six targets and marginal on FXa (gain 2.9 points against a fold sd of 3.8). On the decision-aligned top-1 hit rate the combined set improves on three targets (EGFR, VEGFR2, thrombin), ties FXa, and decreases on p38$\alpha$ and CDK2, so the GBM evidence supports the AUC claim unambiguously and the top-1 claim only partially; the decision-metric gain becomes consistent once the descriptors are fused into a learned model, though only on the three GNN-evaluated targets---which are precisely the three targets where the GBM top-1 improved (Section~\ref{sec:gnn}). Scaffold-clustered bootstrap 95\% intervals for the combined-group top-1 are [0.65, 0.69] (EGFR), [0.71, 0.77] (VEGFR2), [0.51, 0.61] (p38$\alpha$), [0.40, 0.61] (CDK2), [0.62, 0.76] (FXa), and [0.62, 0.79] (thrombin); five of six lie above the random base rates of Table~\ref{tab:dataset}, the exception being CDK2, whose GBM top-1 (0.513) falls below its random base rate (0.525) with a wide interval, and the other small-target intervals are wide as well. Permutation importance on EGFR (20 repeats over out-of-fold predictions) ranks algebraic connectivity first (0.115 AUC decrease when permuted), followed by the Fiedler endpoint product (0.039), Fiedler endpoint difference (0.035), and effective resistance (0.019); permuting $\lam$-drop alone leaves AUC unchanged, as its signal is subsumed by the correlated spectral descriptors---so four of the five spectral descriptors carry standalone predictive signal in this model.
+
+\begin{table}[t]
+\caption{Bond-level AUC / top-1 hit rate (out-of-fold) of SPEAR-Mol (GBM) by feature group. Adding spectral descriptors improves AUC on six of six targets; best group per target in bold.}
+\label{tab:groups}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Structural} & \multicolumn{2}{c}{Spectral} & \multicolumn{2}{c}{Combined}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Target & AUC & top-1 & AUC & top-1 & AUC & top-1\\
+\midrule
+EGFR       & 0.649 & 0.614 & 0.682 & \textbf{0.678} & \textbf{0.715} & 0.671\\
+VEGFR2     & 0.675 & 0.687 & 0.723 & 0.723 & \textbf{0.751} & \textbf{0.736}\\
+p38$\alpha$ & 0.598 & \textbf{0.580} & 0.637 & 0.549 & \textbf{0.664} & 0.560\\
+CDK2       & 0.658 & \textbf{0.600} & 0.621 & 0.500 & \textbf{0.712} & 0.513\\
+FXa        & 0.705 & \textbf{0.693} & 0.696 & 0.660 & \textbf{0.734} & \textbf{0.693}\\
+Thrombin   & 0.632 & 0.646 & 0.622 & 0.664 & \textbf{0.697} & \textbf{0.708}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Spectral fusion improves the GNN where the decision is made}
+\label{sec:gnn}
+
+Table~\ref{tab:gnn} compares the GNN backbone with its spectral-fusion variant SPEAR-Mol (GNN+S) on EGFR and VEGFR2 (the two largest targets) and thrombin (a small-data stress case with 113 rankable molecules), over three seeds each. Spectral fusion improves the top-1 hit rate on all three targets---by +1.9 points on EGFR, +3.8 on VEGFR2, and +2.9 on thrombin---and the per-seed paired differences are non-negative in nine of nine runs ($\Delta$top-1: EGFR $+$1.6/$+$2.6/$+$1.6; VEGFR2 $+$4.5/$+$3.7/$+$3.0; thrombin $+$0.0/$+$4.4/$+$4.4 points), a consistency that the seed-to-seed spread of the backbone alone does not explain. Bond AUC changes are smaller and mixed: $+$0.3 points on EGFR, $+$1.2 on VEGFR2, $-$0.6 on thrombin; only the VEGFR2 difference exceeds the seed-level spread, so we treat the AUC effect as inconclusive on EGFR and thrombin and locate the reliable gain at the decision head. Two controls isolate the source of the gain (Table~\ref{tab:controls}): GNN+struct, which replaces the spectral inputs with the eight non-spectral descriptors at matched input count, and GNN+shuffled, which keeps the spectral inputs but destroys their bond-level correspondence by permutation. The matched structural inputs enter at the same points as the spectral ones---five bond-level descriptors as edge inputs and three graph-level descriptors broadcast to edges---and the shuffled variant permutes all spectral tensors that touch a bond or its graph (edge spectral rows globally among labelled edges, $\lam$ across graphs, node Fiedler features within each graph). Matched structural inputs recover part of the top-1 gain (0.799/0.791/0.679 on EGFR/VEGFR2/thrombin, versus 0.805/0.818/0.711 for GNN+S), so generic extra bond information does contribute. The seed-paired differences (GNN+S $-$ control, in points) tell a differentiated story: against GNN+struct they are $-$0.8/$+$1.6/$+$0.8 (EGFR, inconclusive), $+$2.4/$+$4.1/$+$1.7 (VEGFR2, all positive), and $-$0.9/$+$6.2/$+$4.4 (thrombin, two of three strongly positive); against GNN+shuffled they are positive in nine of nine runs ($+$0.8/$+$4.8/$+$2.2 on EGFR, $+$7.2/$+$5.6/$+$3.6 on VEGFR2, $+$2.7/$+$13.3/$+$12.4 on thrombin), and shuffling drops the target-mean performance to or \emph{below} the feature-free backbone. The mechanism claim is therefore suggestive rather than fully resolved: destroying bond-aligned spectral content reliably hurts everywhere, while the advantage over matched non-spectral inputs is clear only on VEGFR2 and thrombin top-1 and within seed noise on EGFR (where GNN+struct also edges GNN+S in AUC).
+The pattern supports the mechanism claim: spectral descriptors contribute most at the decision head (which bond first), where a global connectivity prior complements the local message-passing representation.
+
+\begin{table}[t]
+\caption{GNN ablation (mean$\pm$population sd over 3 seeds, out-of-fold). $\Delta$top-1 is the mean paired per-seed difference; paired differences are non-negative in 9/9 runs (per-seed values in text).}
+\label{tab:gnn}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Target & Model & AUC & top-1 & $\Delta$top-1\\
+\midrule
+\multirow{2}{*}{EGFR}     & GNN   & 0.8075$\pm$0.0035 & 0.7853$\pm$0.0044 & \multirow{2}{*}{+0.019}\\
+                          & GNN+S & \textbf{0.8106}$\pm$0.0026 & \textbf{0.8047}$\pm$0.0083 &\\
+\midrule
+\multirow{2}{*}{VEGFR2}   & GNN   & 0.8098$\pm$0.0092 & 0.7806$\pm$0.0033 & \multirow{2}{*}{+0.038}\\
+                          & GNN+S & \textbf{0.8217}$\pm$0.0016 & \textbf{0.8181}$\pm$0.0078 &\\
+\midrule
+\multirow{2}{*}{Thrombin} & GNN   & 0.6584$\pm$0.0016 & 0.6814$\pm$0.0191 & \multirow{2}{*}{+0.029}\\
+                          & GNN+S & 0.6525$\pm$0.0149 & \textbf{0.7109}$\pm$0.0167 &\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Feature-attribution controls for the GNN fusion (mean$\pm$population sd over 3 seeds, out-of-fold). GNN+struct replaces the spectral inputs with eight matched-count non-spectral descriptors; GNN+shuffled keeps the spectral inputs but permutes them to destroy bond-level correspondence.}
+\label{tab:controls}
+\small
+\begin{tabular}{llcc}
+\toprule
+Target & Variant & AUC & top-1\\
+\midrule
+\multirow{2}{*}{EGFR}     & GNN+struct   & 0.8112$\pm$0.0035 & 0.7993$\pm$0.0037\\
+                          & GNN+shuffled & 0.7900$\pm$0.0037 & 0.7785$\pm$0.0081\\
+\midrule
+\multirow{2}{*}{VEGFR2}   & GNN+struct   & 0.8068$\pm$0.0078 & 0.7907$\pm$0.0138\\
+                          & GNN+shuffled & 0.7808$\pm$0.0027 & 0.7638$\pm$0.0087\\
+\midrule
+\multirow{2}{*}{Thrombin} & GNN+struct   & 0.6689$\pm$0.0141 & 0.6785$\pm$0.0221\\
+                          & GNN+shuffled & 0.6529$\pm$0.0174 & 0.6165$\pm$0.0411\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Against frequency priors and occlusion attribution}
+\label{sec:baselines}
+
+Two families represent current practice for site selection. The \emph{MMP frequency prior} scores a bond by how often the corresponding attachment position was cliff-active in historical MMPs---the de-facto community standard since Hussain--Rea; we estimate it from the training folds only, using the same core-grouped folds as all other methods. \emph{Occlusion attribution} trains a whole-molecule activity regressor---the same five-layer GINE-plus-virtual-node encoder as our bond scorer, trained with MSE on pIC$_{50}$ under the same core-grouped five-fold split---and scores each candidate bond of a test molecule by the absolute prediction change $|\widehat{y}(\Gt)-\widehat{y}(\Gt-\bv)|$ when the bond's two directed edges are removed from the message-passing graph, following the attribution paradigm evaluated by ACES-GNN.\cite{Chen_2025} Table~\ref{tab:prior} collects both baselines against SPEAR-Mol per target, together with the random-ranking base rate; Figure~\ref{fig:bars} visualizes the comparison on the three GNN-evaluated targets.
+
+The frequency prior achieves bond AUC between 0.53 and 0.60 across all six targets; SPEAR-Mol (even the GBM scorer, 0.66--0.75) exceeds it on six of six targets, by +8 to +18 AUC points. In top-1 hit rate the comparison is metric-dependent: the frequency prior remains \emph{stronger} than the GBM scorer on four targets---EGFR (0.711 vs.\ 0.671), p38$\alpha$ (0.636 vs.\ 0.560), CDK2 (0.613 vs.\ 0.513), and FXa (0.712 vs.\ 0.693)---reflecting the value of historical frequency on well-sampled series; on the three GNN-evaluated targets, however, SPEAR-Mol (GNN+S) exceeds the prior's top-1 everywhere (0.805 vs.\ 0.711 on EGFR, 0.818 vs.\ 0.693 on VEGFR2, 0.711 vs.\ 0.584 on thrombin). Occlusion attribution reaches bond AUC 0.51--0.54 and top-1 hit rates of 0.46--0.57, close to the random-ranking base rates of 0.49--0.52 on these targets: the activity model's errors concentrate at cliffs,\cite{van_Tilborg_2022} so its explanations are least trustworthy exactly where the task needs them. SPEAR-Mol (GNN+S) beats occlusion attribution by +25 to +27 points of top-1 hit rate on all three GNN-evaluated targets (per-target differences $+$27.0/$+$25.3/$+$25.1 points; the occlusion scores are deterministic given the trained activity model, which uses one pre-registered seed, so we report the comparison descriptively without a seed interval). Both comparisons confirm that the benchmark task is not solved by repurposing existing tools.
+
+\begin{table}[t]
+\caption{Baselines versus SPEAR-Mol, per target (out-of-fold). Random: expected top-1 of random ranking over a molecule's labelled bonds. Frequency prior: MMP attachment-position statistics, training folds only. Occlusion: activity-GNN edge-occlusion attribution (three GNN-evaluated targets only). GBM and GNN+S are the two SPEAR-Mol scorers; GNN+S is evaluated on three targets.}
+\label{tab:prior}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{6}{c}{Target}\\
+\cmidrule(lr){2-7}
+Method (metric) & EGFR & VEGFR2 & p38$\alpha$ & CDK2 & FXa & Thrombin\\
+\midrule
+Random (top-1)        & 0.518 & 0.522 & 0.494 & 0.525 & 0.535 & 0.492\\
+Freq.\ prior (AUC)    & 0.595 & 0.571 & 0.585 & 0.553 & 0.583 & 0.534\\
+Freq.\ prior (top-1)  & 0.711 & 0.693 & 0.636 & 0.613 & 0.712 & 0.584\\
+Occlusion (AUC)       & 0.541 & 0.543 & --    & --    & --    & 0.511\\
+Occlusion (top-1)     & 0.534 & 0.566 & --    & --    & --    & 0.460\\
+GBM combined (AUC)    & 0.715 & 0.751 & 0.664 & 0.712 & 0.734 & 0.697\\
+GBM combined (top-1)  & 0.671 & 0.736 & 0.560 & 0.513 & 0.693 & 0.708\\
+GNN+S (AUC)           & 0.811 & 0.822 & --    & --    & --    & 0.652\\
+GNN+S (top-1)         & 0.805 & 0.818 & --    & --    & --    & 0.711\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_bars.pdf}
+\caption{Top-1 hit rate on the three GNN-evaluated targets. SPEAR-Mol (GNN+S) versus the MMP frequency prior, activity-model occlusion attribution, and---shown for reference but evaluated under a transductive protocol with up to 20 measured neighbours---the pair-differential model DeepDelta. SPEAR-Mol beats the two prospective baselines everywhere; the DeepDelta comparison is dissected in Section~\ref{sec:boundary}.}
+\label{fig:bars}
+\end{figure}
+
+\subsection{Operating boundary against pair-differential models}
+\label{sec:boundary}
+
+DeepDelta\cite{Fralish_2023} is a strong published pair-differential model, but it answers a different question: given two molecules, predict their property difference. To adapt it to site ranking we score each candidate bond by the predicted activity change of MMPs at that bond, using up to $k$ measured same-series molecules as partners---a transductive protocol, since the partners' activities are revealed at inference. Figure~\ref{fig:boundary} sweeps the neighbourhood size $k\in\{1,2,4,8,20\}$; Table~\ref{tab:sweep} lists the corresponding bond AUC values.
+
+Three regimes emerge. In \emph{sparse} neighbourhoods SPEAR-Mol dominates: on EGFR at $k{=}1$, SPEAR-Mol reaches 0.805 top-1 against DeepDelta's 0.707 (+9.8 points; AUC 0.811 vs.\ 0.738), and on VEGFR2 at $k{=}1$, 0.818 vs.\ 0.762. DeepDelta's accuracy grows monotonically with $k$ and crosses SPEAR-Mol's at a target- and metric-dependent point: on VEGFR2 between $k{=}2$ and $k{=}4$ in AUC (between $k{=}1$ and $k{=}2$ in top-1), while on EGFR SPEAR-Mol stays ahead in AUC across the whole sweep and the top-1 values at $k{=}20$ are nearly tied (0.8085 vs.\ 0.8047), a 0.4-point difference that the single-seed DeepDelta baseline cannot resolve. At $k{=}0$ (a new scaffold with no measured series members) the pair-differential family is inapplicable by construction, while SPEAR-Mol is unaffected. The exception is thrombin, the smallest of the three GNN-evaluated targets (113 rankable molecules): DeepDelta leads at every density, a small-data regime where the learned bond scorer is data-starved but pair statistics still aggregate. Section~\ref{sec:discussion} turns these crossovers into a practical selection rule.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_density_boundary.pdf}
+\caption{Operating boundary between single-molecule spectral scoring (SPEAR-Mol, GNN+S, horizontal line) and the pair-differential model DeepDelta as a function of the number $k$ of measured same-series neighbours available at inference. Columns: EGFR, VEGFR2, thrombin; rows: top-1 hit rate (top), bond AUC (bottom). On EGFR and VEGFR2, SPEAR-Mol dominates sparse neighbourhoods and DeepDelta requires dense ones; on thrombin, DeepDelta leads at every density. Pair-differential models cannot operate at $k{=}0$.}
+\label{fig:boundary}
+\end{figure}
+
+\begin{table}[t]
+\caption{Neighbourhood-density sweep: bond AUC of the pair-differential model DeepDelta with at most $k$ measured same-series partners. SPEAR-Mol (GNN+S) does not depend on $k$; its AUC is 0.811 (EGFR), 0.822 (VEGFR2), 0.652 (thrombin). Bold marks cells where DeepDelta exceeds SPEAR-Mol; ``--'': pair-differential models are inapplicable at $k{=}0$.}
+\label{tab:sweep}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Target & $k{=}0$ & $k{=}1$ & $k{=}2$ & $k{=}4$ & $k{=}8$ & $k{=}20$\\
+\midrule
+EGFR     & -- & 0.738 & 0.761 & 0.779 & 0.791 & 0.797\\
+VEGFR2   & -- & 0.793 & 0.820 & \textbf{0.842} & \textbf{0.854} & \textbf{0.861}\\
+Thrombin & -- & \textbf{0.866} & \textbf{0.894} & \textbf{0.906} & \textbf{0.912} & \textbf{0.914}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scope check: whole-molecule activity prediction}
+\label{sec:scope}
+As a control, we added the same spectral inputs to a GINE-plus-virtual-node backbone on ogbg-molhiv\cite{Hu_2020} (whole-molecule activity classification, official scaffold split, five seeds, sample sd): test AUC $0.755\pm0.010$ with spectral inputs versus $0.772\pm0.011$ without, and $0.755\pm0.012$ with Laplacian eigenvector positional encodings. Spectral inputs give no gain---if anything a small penalty---in this control on ogbg-molhiv, whose discriminative signal is largely substructural. Within the limits of a single whole-molecule dataset and backbone class, this is consistent with the spectral prior's value being tied to the bond-level site-ranking task rather than a generic representation improvement; confirming that scope claim would require additional whole-molecule targets and backbones.

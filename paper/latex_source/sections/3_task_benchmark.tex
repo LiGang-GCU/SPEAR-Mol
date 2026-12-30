@@ -1,0 +1,37 @@
+\section{Task and Benchmark}
+\label{sec:task}
+
+\subsection{Task definition}
+Let a molecule be an undirected graph $\Gt=(\Vt,\Et)$ with atoms $\Vt$ and bonds $\Et$. For a protein target with an assay readout (here pIC$_{50}$), the \emph{cliff impact} of a bond $\bv\in\Et$ is the magnitude of activity change that editing at $\bv$ can produce. We operationalize cliff impact through matched molecular pairs: if molecule $m$ participates in MMPs whose varying attachment maps to bond $\bv$, then
+\begin{equation}
+\impact(\bv) \;=\; \max_{\text{MMPs at } \bv} \; |\Delta \mathrm{pIC}_{50}|,
+\label{eq:impact}
+\end{equation}
+the largest absolute activity difference observed across pairs varying at $\bv$. Bonds of a molecule that no observed MMP varies at have undefined $\impact$ and are excluded from evaluation. The candidate set for scoring is the chemically cleavable, MMP-addressable bond universe of the Hussain--Rea fragmentation (single acyclic bonds whose removal yields a core with at least eight heavy atoms, so that rings and reactive handles are never proposed as edit sites); models score every candidate bond, and evaluation ranks each molecule's \emph{labelled} candidate bonds---those with high or low labels---against one another.
+
+The \emph{bond-level activity-cliff site ranking} task is: given a single molecule $\Gt$, produce a score $s(\bv)$ for every candidate bond such that bonds with high $\impact(\bv)$ rank first. The decision-aligned readout is whether the top-scoring bond is genuinely cliff-prone, since a chemist can pursue only a small number of sites in the next synthesis round. Because impact labels are defined only where MMP evidence exists, this top-1 readout is a \emph{conditional} metric over the retrospectively labelled bonds of each molecule, not a prospective ranking of arbitrary unlabelled bonds; we report the corresponding random base rates (Section~\ref{sec:metrics}) so the conditional numbers can be read against the correct denominator. The task is \emph{prospective} in the sense that scoring must use only $\Gt$ itself, with no measured neighbours.
+
+\subsection{Benchmark construction}
+We build the benchmark from ChEMBL\cite{Gaulton_2016} binding assays for six well-studied targets spanning kinases (EGFR, VEGFR2, p38$\alpha$, CDK2) and serine proteases (factor Xa, thrombin). For each target we collect molecules with pIC$_{50}$ measurements, parse and fragment them with RDKit,\cite{Landrum_RDKit} enumerate MMPs with the Hussain--Rea algorithm,\cite{Hussain_2010} and propagate each pair's $|\Delta\mathrm{pIC}_{50}|$ to the bond(s) of the shared core at which the pair varies, giving per-bond impact labels via Eq.~\eqref{eq:impact}. Bonds with $\impact(\bv)\ge 1.0$ (a ten-fold activity change, the conventional cliff threshold\cite{Stumpfe_2012}) are labelled \emph{high}; bonds with $\impact(\bv)\le 0.5$ are labelled \emph{low}; bonds in the ambiguous band $0.5<\impact(\bv)<1.0$ are excluded from supervised evaluation. To prevent leakage, folds of the five-fold cross-validation are groups of attachment-marked core scaffolds, so no matched molecular pair---and therefore no label source---straddles the train/test boundary. Table~\ref{tab:dataset} summarizes the benchmark. Across the six targets the benchmark covers 30{,}160 molecules and 61{,}839 labelled bonds; the high-impact fraction ranges from 47\% (CDK2) to 67\% (FXa), so neither class is trivially small.
+
+\begin{table}[t]
+\caption{Benchmark statistics. Labelled bonds are bonds with high- or low-impact labels after removing the ambiguous band; rankable molecules are test-relevant molecules with at least one labelled high and one labelled low bond, on which the top-1 hit rate is defined. Random top-1 is the expected top-1 hit rate of random ranking among a molecule's labelled bonds, averaged over rankable molecules.}
+\label{tab:dataset}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Target & ChEMBL ID & Molecules & Cores & Labelled bonds (high/low) & Rankable mol. & Random top-1\\
+\midrule
+EGFR      & CHEMBL203 & 14{,}814 & 10{,}917 & 31{,}324 (17{,}892/13{,}432) & 1{,}649 & 0.518\\
+VEGFR2    & CHEMBL279 & 7{,}417  & 5{,}272  & 16{,}082 (9{,}268/6{,}814)   & 755 & 0.522\\
+p38$\alpha$ & CHEMBL260 & 3{,}632  & 2{,}598  & 6{,}802 (3{,}844/2{,}958)    & 357 & 0.494\\
+CDK2      & CHEMBL301 & 1{,}349  & 929    & 2{,}140 (1{,}008/1{,}132)    & 80 & 0.525\\
+FXa       & CHEMBL244 & 1{,}631  & 1{,}107  & 2{,}994 (2{,}001/993)      & 153 & 0.535\\
+Thrombin  & CHEMBL204 & 1{,}317  & 1{,}056  & 2{,}497 (1{,}571/926)      & 113 & 0.492\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+\label{sec:metrics}
+We report two out-of-fold (OOF) metrics. \emph{Bond AUC} is the ROC AUC of bond scores against the high/low labels pooled over all test folds; it measures global ranking quality. \emph{Top-1 hit rate} is the fraction of rankable molecules---those with at least one high- and one low-impact labelled bond---whose highest-scored labelled bond is high; it mirrors the actual decision of choosing one site to modify next. Under random ranking of a molecule's labelled bonds, the expected top-1 hit rate equals the molecule's high-bond fraction; averaged over rankable molecules this base rate is 0.49--0.53 per target (Table~\ref{tab:dataset}), generally below the bond-level high fraction of Table~\ref{tab:dataset} because rankable molecules must contain both classes (the exception is CDK2, whose overall high fraction is itself below 0.5). Absolute top-1 values should be read against this base rate and against the baselines of Section~\ref{sec:baselines}.

@@ -1,0 +1,74 @@
+{
+  "EGFR": {
+    "auc_pooled": 0.7152,
+    "auc_folds_mean": 0.7158,
+    "auc_folds_sd": 0.0113,
+    "top1": 0.6713,
+    "top1_ci": [
+      0.6501,
+      0.6938
+    ],
+    "random_base": 0.5177,
+    "n_rankable": 1649
+  },
+  "VEGFR2": {
+    "auc_pooled": 0.7506,
+    "auc_folds_mean": 0.7505,
+    "auc_folds_sd": 0.0176,
+    "top1": 0.7364,
+    "top1_ci": [
+      0.706,
+      0.7682
+    ],
+    "random_base": 0.522,
+    "n_rankable": 755
+  },
+  "p38a": {
+    "auc_pooled": 0.6637,
+    "auc_folds_mean": 0.6652,
+    "auc_folds_sd": 0.0213,
+    "top1": 0.5602,
+    "top1_ci": [
+      0.5098,
+      0.6106
+    ],
+    "random_base": 0.4942,
+    "n_rankable": 357
+  },
+  "CDK2": {
+    "auc_pooled": 0.7116,
+    "auc_folds_mean": 0.7093,
+    "auc_folds_sd": 0.0246,
+    "top1": 0.5125,
+    "top1_ci": [
+      0.4,
+      0.6125
+    ],
+    "random_base": 0.5248,
+    "n_rankable": 80
+  },
+  "FXa": {
+    "auc_pooled": 0.7338,
+    "auc_folds_mean": 0.7331,
+    "auc_folds_sd": 0.0382,
+    "top1": 0.6928,
+    "top1_ci": [
+      0.6209,
+      0.7647
+    ],
+    "random_base": 0.5348,
+    "n_rankable": 153
+  },
+  "Thrombin": {
+    "auc_pooled": 0.697,
+    "auc_folds_mean": 0.7033,
+    "auc_folds_sd": 0.0434,
+    "top1": 0.708,
+    "top1_ci": [
+      0.6195,
+      0.7876
+    ],
+    "random_base": 0.4922,
+    "n_rankable": 113
+  }
+}

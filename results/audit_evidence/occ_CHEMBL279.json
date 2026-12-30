@@ -1,0 +1,8 @@
+{
+ "method": "actgnn_occlusion",
+ "data": "mmp_CHEMBL279.jsonl",
+ "oof_auc": 0.5434052350266702,
+ "top1": 0.5655629139072847,
+ "n_mol": 755,
+ "n_bonds": 16082
+}

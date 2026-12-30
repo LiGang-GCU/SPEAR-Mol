@@ -1,0 +1,164 @@
+[
+ {
+  "model": "gnn+struct",
+  "seed": 0,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.8157265115575991,
+  "top1": 0.8035172832019406,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 1,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.8108170772034763,
+  "top1": 0.7998787143723469,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 2,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.8072022982311844,
+  "top1": 0.7944208611279563,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 0,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.7926623918615923,
+  "top1": 0.7871437234687689,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 1,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.784687381951693,
+  "top1": 0.7677380230442693,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 2,
+  "data": "mmp_bond_dataset",
+  "oof_auc": 0.7925581956100312,
+  "top1": 0.7804730139478472,
+  "n_mol": 1649,
+  "n_bonds": 31324
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 0,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.8091112714575428,
+  "top1": 0.8052980132450331,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 1,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.7962801172634625,
+  "top1": 0.7721854304635761,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 2,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.8149819185892508,
+  "top1": 0.7947019867549668,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 0,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.7828974062514924,
+  "top1": 0.7576158940397351,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 1,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.7825061765116097,
+  "top1": 0.7576158940397351,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 2,
+  "data": "mmp_CHEMBL279",
+  "oof_auc": 0.7770384926866784,
+  "top1": 0.776158940397351,
+  "n_mol": 755,
+  "n_bonds": 16082
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 0,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.6875193332719252,
+  "top1": 0.7079646017699115,
+  "n_mol": 113,
+  "n_bonds": 2497
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 1,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.6657877045202393,
+  "top1": 0.672566371681416,
+  "n_mol": 113,
+  "n_bonds": 2497
+ },
+ {
+  "model": "gnn+struct",
+  "seed": 2,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.6535422678598188,
+  "top1": 0.6548672566371682,
+  "n_mol": 113,
+  "n_bonds": 2497
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 0,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.676910264747248,
+  "top1": 0.672566371681416,
+  "n_mol": 113,
+  "n_bonds": 2497
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 1,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.6364128170828447,
+  "top1": 0.6017699115044248,
+  "n_mol": 113,
+  "n_bonds": 2497
+ },
+ {
+  "model": "gnn+shuffled",
+  "seed": 2,
+  "data": "mmp_CHEMBL204",
+  "oof_auc": 0.6454652564777631,
+  "top1": 0.5752212389380531,
+  "n_mol": 113,
+  "n_bonds": 2497
+ }
+]

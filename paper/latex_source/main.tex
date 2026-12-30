@@ -1,0 +1,44 @@
+\documentclass[journal=jcisd8,manuscript=article]{achemso}
+
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newtheorem{proposition}{Proposition}
+\input{math_commands.tex}
+\SectionNumbersOn
+
+\title{Spectral Descriptors of Molecular Graphs Enable Prospective Ranking of Activity-Cliff Modification Sites}
+
+\author{Gang Li}
+\affiliation{School of Computer Engineering, Guangzhou City University of Technology, Guangzhou 510800, China}
+\email{ligang@gcut.edu.cn}
+
+\begin{document}
+
+\input{sections/0_abstract}
+
+\maketitle
+
+\input{sections/1_introduction}
+\input{sections/2_related_work}
+\input{sections/3_task_benchmark}
+\input{sections/4_method}
+\input{sections/5_results}
+\input{sections/6_discussion}
+\input{sections/7_conclusion}
+
+\begin{acknowledgement}
+The author thanks the School of Computer Engineering, Guangzhou City University of Technology, for computational support.
+\end{acknowledgement}
+
+\begin{suppinfo}
+Per-fold metrics, per-seed GNN runs, feature definitions, hyperparameters, the full neighbourhood-density sweep, and the code and benchmark data release described in the Discussion (PDF and repository).
+\end{suppinfo}
+
+\bibliography{references}
+
+\end{document}

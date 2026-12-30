@@ -1,0 +1,8 @@
+{
+ "method": "actgnn_occlusion",
+ "data": "mmp_bond_dataset.jsonl",
+ "oof_auc": 0.541008947853623,
+ "top1": 0.5342631898120073,
+ "n_mol": 1649,
+ "n_bonds": 31324
+}

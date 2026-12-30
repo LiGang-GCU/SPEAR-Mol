@@ -1,0 +1,8 @@
+{
+ "method": "mmp_frequency_prior",
+ "data": "mmp_bond_dataset.jsonl",
+ "oof_auc": 0.5953365534348304,
+ "top1": 0.7107337780473014,
+ "n_mol": 1649,
+ "n_bonds": 31324
+}

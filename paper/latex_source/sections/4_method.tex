@@ -1,0 +1,62 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Bond spectral descriptors}
+\label{sec:descriptors}
+For the molecular graph $\Gt=(\Vt,\Et)$ we use the normalized Laplacian $\Lap = \mathbf{I} - \mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}$ with eigenvalues $0=\lambda_1\le\lambda_2\le\cdots\le\lambda_{|\Vt|}$. The algebraic connectivity $\lam$ and its eigenvector $\fied$ (the Fiedler vector) encode how well the graph is connected and where its bottlenecks lie.\cite{Fiedler_1973} From the spectrum we compute five bond-level descriptors for each bond $\bv=(u,v)$:
+
+\begin{itemize}
+\item \textbf{Fiedler endpoint difference} $|\fied(u)-\fied(v)|$. The Fiedler vector solves a relaxation of the minimum graph bisection, so its values change most rapidly across the graph's bottlenecks; a large endpoint difference marks a bond that bridges weakly coupled regions.
+\item \textbf{Fiedler endpoint product} $\fied(u)\,\fied(v)$, whose sign indicates whether the two endpoints lie on opposite sides of the spectral bipartition.
+\item \textbf{Algebraic-connectivity sensitivity} (\emph{$\lam$-drop}), the relative decrease of $\lam$ when bond $\bv$ is removed:
+\begin{equation}
+\Delta\lam(\bv) \;=\; \frac{\lam(\Gt)-\lam(\Gt-\bv)}{\lam(\Gt)}.
+\label{eq:lamdrop}
+\end{equation}
+\item \textbf{Effective resistance} $\erf(\bv) = (\mathbf{e}_u-\mathbf{e}_v)^{\!\top}\Lap^{\dagger}(\mathbf{e}_u-\mathbf{e}_v)$, where $\Lap^{\dagger}$ is the pseudoinverse. We use the normalized-Laplacian variant of the classical resistance distance,\cite{Klein_1993} so that all spectral descriptors share one eigensystem; it is large for bonds that carry a disproportionate share of the graph's connectivity.
+\item \textbf{Algebraic connectivity} $\lam(\Gt)$ itself, included as a graph-level context feature for every bond.
+\end{itemize}
+
+The structural comparison group contains eight non-spectral bond descriptors: endpoint degree product, rotatable-bond and aromatic-bond indicators, conjugation, the fragment-size ratio of the two sides of the bond, log core size, atom count, and ring count. All descriptors are computable from the molecular graph alone, in $O(|\Vt|^3)$ worst case for the eigendecomposition---a few milliseconds for drug-sized molecules.
+
+We use the parent structures as standardized and recorded in ChEMBL (salts stripped, largest organic fragment retained), with implicit hydrogens. If a retained parent structure is nonetheless disconnected, $\lam(\Gt)=0$ and we define $\Delta\lam(\bv)=0$ by convention, while $\erf$ remains well defined through the pseudoinverse, so no zero denominator occurs. A cut that merely detaches a terminal heavy atom without splitting the scaffold skeleton is likewise assigned $\Delta\lam=0$, consistent with the proposition below: only skeleton-dividing cuts receive extremal sensitivity values.
+
+A short proposition makes precise why these descriptors single out scaffold-rewiring sites.
+
+\begin{proposition}
+If bond $\bv$ is a bridge of $\Gt$ (its removal disconnects the graph), then $\Delta\lam(\bv)=1$, the maximal value over all bonds.
+\end{proposition}
+\begin{proof}
+$\lam(\Gt)>0$ if and only if $\Gt$ is connected.\cite{Fiedler_1973} If $\bv$ is a bridge, $\Gt-\bv$ is disconnected, so $\lam(\Gt-\bv)=0$ and $\Delta\lam(\bv)=1$ by Eq.~\eqref{eq:lamdrop}; for any non-bridge bond, $\Gt-\bv$ remains connected and $\lam(\Gt-\bv)>0$, giving $\Delta\lam(\bv)<1$.
+\end{proof}
+
+Bridges are the extreme case; bonds that are \emph{nearly} bridges---whose removal leaves the graph connected only through long detours---receive continuously high $\Delta\lam$ and $\erf$ values, which is the regime most medicinal chemistry scaffolds occupy. (The exact identity $\erf{=}1$ for bridges holds for the unnormalized Laplacian; our normalized variant preserves the qualitative ordering.)
+
+\subsection{Gradient-boosted tree scorer (GBM)}
+\label{sec:gbm}
+The first instantiation (GBM) scores bonds directly from descriptor vectors with histogram-based gradient-boosted trees (scikit-learn implementation\cite{Pedregosa_2011}), trained with binary cross-entropy on the high/low labels and evaluated out-of-fold. This model isolates the predictive content of the descriptors themselves, without learned representations. We compare three feature groups---structural only, spectral only, and combined---to test whether spectral descriptors add information beyond classical structural ones.
+
+\subsection{GNN scorer with spectral fusion (GNN+S)}
+\label{sec:gnnmodel}
+The second instantiation fuses the descriptors into a learned model. The backbone is a five-layer GINE network\cite{Xu_2019,Hu_2020_pretrain} with hidden width 300 and a virtual node,\cite{Gilmer_2017,Hu_2020} implemented in PyTorch Geometric,\cite{Fey_2019} followed by a bond readout MLP over concatenated endpoint embeddings. In the spectral variant (GNN+S), node inputs are augmented with $[\fied(u),\,|\fied(u)|,\,\fied(u)^2]$, edge inputs with $[|\fied(u)-\fied(v)|,\,\fied(u)\fied(v),\,\Delta\lam(\bv),\,\erf(\bv)]$, and the graph-level input with $\lam(\Gt)$. The Fiedler vector is defined up to a global sign, so we fix it canonically---the sign that makes its largest-magnitude component positive, with ties broken by the lowest atom index---before computing any descriptor; for the rare disconnected parent structure the eigenvector is computed as-is and the $\Delta\lam{=}0$ convention of Section~\ref{sec:descriptors} applies. Training uses Adam (learning rate $10^{-3}$, batch size 64, up to 60 epochs) with early stopping (patience 10) monitored on the bond AUC of a held-out 10\% split of the \emph{training} fold---a random molecule-level split, not scaffold-grouped---and test-fold labels never influence epoch or hyperparameter selection. Each configuration is run with three random seeds; we report mean$\pm$sd and per-seed paired differences. To attribute the fusion gain specifically to spectral information, Section~\ref{sec:gnn} additionally compares against two matched controls: GNN+struct, which receives the eight non-spectral descriptors instead, and GNN+shuffled, which receives the spectral inputs with their bond correspondence destroyed by permutation. We use \emph{SPEAR-Mol} for the full pipeline---bond spectral descriptors plus either scorer---and write SPEAR-Mol (GBM) or SPEAR-Mol (GNN+S) when the scorer matters. The fusion tests whether spectral structure remains informative \emph{on top of} learned message-passing features, and the bond readout keeps the model aligned with the site-ranking task rather than whole-molecule scoring.
+Algorithm~\ref{alg:spear} summarizes the complete pipeline.
+
+\begin{algorithm}[t]
+\caption{SPEAR-Mol: bond-level activity-cliff site ranking}
+\label{alg:spear}
+\begin{algorithmic}[1]
+\Require Molecules with assay readouts; candidate bonds from Hussain--Rea fragmentation; scorer $\mathcal{M}\in\{\mathrm{GBM},\,\mathrm{GNN{+}S}\}$
+\State \textbf{Label construction:} enumerate MMPs; label each candidate bond $\bv$ by $\impact(\bv)$ (Eq.~\eqref{eq:impact}); mark high ($\ge1.0$) / low ($\le0.5$), exclude the ambiguous band
+\State \textbf{Folds:} partition attachment-marked core scaffolds into 5 groups; no MMP straddles train/test
+\For{each fold $f=1,\dots,5$}
+  \For{each molecule $\Gt$ in fold $f$}
+    \State compute spectrum of $\Lap(\Gt)$: $\lam$, $\fied$ (sign canonicalized: largest-magnitude component positive)
+    \State \textbf{for} each candidate bond $\bv=(u,v)$ \textbf{do} form descriptor vector: spectral $[|\fied(u)-\fied(v)|,\ \fied(u)\fied(v),\ \Delta\lam(\bv),\ \erf(\bv),\ \lam]$ + structural (8 descriptors); $\Delta\lam\gets0$ if $\lam\le10^{-9}$
+  \EndFor
+  \State train $\mathcal{M}$ on the other 4 folds \Comment{GNN+S: early stop on a random 10\% inner split of the training folds, patience 10; test fold untouched}
+  \State score all labelled bonds of fold $f$ out-of-fold
+\EndFor
+\State \textbf{Evaluate:} bond AUC over pooled OOF scores; top-1 hit rate over rankable molecules (highest-scoring labelled bond is high)
+\State \Return per-bond scores, benchmark metrics
+\end{algorithmic}
+\end{algorithm}

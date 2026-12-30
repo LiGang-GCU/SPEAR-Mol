@@ -1,0 +1,15 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{A practical selection rule.}
+The density sweep suggests a decision rule, which we state descriptively because the DeepDelta baseline is single-seed and cannot resolve crossovers closer than a few tenths of a point. If the series has no measured members ($k{=}0$), pair-differential models are inapplicable and single-molecule scoring is the only option. At $k{=}1$, SPEAR-Mol is more accurate on EGFR and VEGFR2; at $k{=}2$ the comparison becomes metric- and target-dependent, with SPEAR-Mol still ahead on EGFR while DeepDelta takes the VEGFR2 top-1 lead. Once a series accumulates roughly four or more well-distributed measurements, pair-differential models take over on VEGFR2-like targets, while on EGFR-like targets spectral scoring remains competitive in AUC up to twenty neighbours; the EGFR top-1 crossover near $k{=}20$ and all thrombin comparisons are unresolved at single-seed precision. In practice the two approaches are complementary: SPEAR-Mol ranks sites for new scaffolds and young series, pair-differential models refine choices within mature ones.
+
+\paragraph{Why spectral descriptors help at the decision head.}
+The non-negative top-1 differences of GNN+S (nine of nine paired runs, eight strictly positive) together with flat AUC on thrombin suggest the spectral prior acts mainly by \emph{separating the best bond from the rest within a molecule}---exactly the quantity the chemist's decision depends on---rather than by recalibrating the global bond ranking. This is consistent with the descriptors' nature: $\lam$-drop and effective resistance are extreme at bridge-like sites (Proposition~1), and cliff-relevant edits cluster at such connectivity-controlling positions. The whole-molecule control of Section~\ref{sec:scope} is directionally consistent---in that single-dataset, single-backbone check the spectral inputs gave no gain for graph-level activity prediction---though one negative control cannot by itself establish task specificity.
+
+\paragraph{Limitations.}
+Four limitations bound the claims. First, thrombin shows a genuine weakness: with 113 rankable molecules the learned scorer is data-starved and pair-differential models win at every density, so the method's advantage is empirical, not universal. Second, labels derive from ChEMBL pIC$_{50}$ aggregates, which carry assay noise; the $\pm$0.5--1.0 log-unit labelling band mitigates but does not eliminate mislabelled bonds. Third, the sweep covers the three GNN-evaluated targets and stops at $k{=}20$; behaviour on other target classes and in very dense regimes is untested. Fourth, the DeepDelta baseline uses a single training seed (metrics are five-fold OOF aggregates), so its seed variance is unquantified and the unresolved crossovers noted above should be read descriptively.
+
+\paragraph{Reproducibility.}
+The benchmark construction pipeline, descriptor code, training scripts, and all result files are released at [repository URL to be added upon acceptance] to support replication and extension to further targets.
+
